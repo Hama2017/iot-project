@@ -1,0 +1,174 @@
+% =====================================================================
+%  PARTIE 5 — La menace quantique et la réponse d'Ethereum
+% =====================================================================
+\chapter{La menace quantique et la réponse d'Ethereum}
+\label{ch:quantique}
+
+La sécurité d'Ethereum repose sur des hypothèses cryptographiques. Un ordinateur
+quantique suffisamment puissant en invaliderait plusieurs. Cette partie explique la
+nature de la menace, les éléments à remplacer et l'avancement de la migration.
+
+% ---------------------------------------------------------------------
+\section{Nature et calendrier de la menace}
+
+\subsection{L'algorithme de Shor}
+
+Les signatures d'Ethereum s'appuient sur les \textbf{courbes elliptiques} : calculer une
+clé publique à partir d'une clé privée est facile, l'inverse est hors de portée des
+ordinateurs actuels. En 1994, Peter Shor a montré qu'un ordinateur quantique pourrait
+résoudre efficacement ce type de problème~\cite{shor1997}. Un attaquant pourrait alors
+déduire la clé privée d'un compte de sa clé publique.
+
+Les \textbf{fonctions de hachage} résistent beaucoup mieux. Le meilleur algorithme
+générique connu, celui de Grover, n'apporte qu'un gain quadratique, que l'on peut
+compenser par des paramètres plus grands. C'est pourquoi les solutions retenues par
+Ethereum s'appuient en grande partie sur le hachage.
+
+\subsection{Où en est-on ?}
+
+Aucun ordinateur quantique existant ne menace Ethereum. Les estimations évoluent
+cependant vite. En mars 2026, Google Quantum AI a évalué les ressources nécessaires
+pour attaquer une courbe elliptique de 256~bits à moins de 1\,200~qubits logiques et
+90~millions de portes de Toffoli. Cela correspondrait, selon ses hypothèses, à moins de
+500\,000~qubits physiques, environ vingt fois moins que les estimations
+antérieures~\cite{google2026quantum}. Un \emph{qubit logique} est un qubit corrigé de ses
+erreurs, constitué de nombreux qubits physiques. Ces chiffres sont des estimations
+théoriques, non une attaque réalisée.
+
+Du côté des normes, le NIST a publié dès août 2024 trois standards post-quantiques :
+\begin{itemize}
+  \item \textbf{ML-KEM} (FIPS~203), pour l'échange de clés~\cite{fips203} ;
+  \item \textbf{ML-DSA} (FIPS~204), pour les signatures~\cite{fips204} ;
+  \item \textbf{SLH-DSA} (FIPS~205), pour des signatures fondées sur le
+        hachage~\cite{fips205}.
+\end{itemize}
+La version finale du rapport IR~8547, publiée fin octobre 2026, déprécie les algorithmes
+à clé publique vulnérables, dont ECDSA, après 2030 et les interdit après
+2035~\cite{nist8547}. Ces échéances concernent les usages soumis aux normes du NIST ;
+elles ne s'imposent pas juridiquement à Ethereum, mais donnent un repère à toute
+l'industrie.
+
+\subsection{Pourquoi agir dès maintenant}
+
+Deux raisons justifient d'anticiper. D'abord, une migration cryptographique prend des
+années : il faut concevoir, normaliser, auditer, puis faire adopter. Ensuite, les clés
+publiques visibles sur la chaîne peuvent être collectées aujourd'hui et attaquées plus
+tard. On parle de \emph{harvest now, decrypt later} ; appliquée aux signatures, cette
+logique signifie que chaque compte déjà exposé le reste.
+
+\begin{encadre}[title={Une nuance importante}]
+L'adresse d'un compte est dérivée du \emph{hachage} de sa clé publique. Celle-ci n'est
+révélée qu'à la première transaction signée. Un compte qui n'a jamais rien émis est donc
+moins exposé ; les comptes actifs sont prioritaires.
+\end{encadre}
+
+% ---------------------------------------------------------------------
+\section{Les quatre surfaces à migrer}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l l X X}
+\toprule
+Surface & Primitive actuelle & Rôle & Remplacement envisagé \\
+\midrule
+Comptes & ECDSA (secp256k1) & Signer les transactions & Signatures post-quantiques, par abstraction de compte (EIP-8141) \\
+Consensus & BLS & Agréger les votes des validateurs & leanXMSS et leanVM \\
+Blobs & KZG & Garantir la disponibilité des données & Engagements fondés sur des STARK ou des réseaux euclidiens \\
+L2 / ZK & SNARK à couplages & Prouver la validité des lots & STARK, fondés sur le hachage \\
+\bottomrule
+\end{tabularx}
+\caption{Les quatre surfaces cryptographiques d'Ethereum exposées à l'algorithme de Shor (d'après~\cite{ethereum-quantum,pq-ethereum}).}
+\label{tab:surfaces}
+\end{table}
+
+Ces surfaces n'ont pas le même degré d'urgence ni la même difficulté. Le consensus
+relève du protocole et peut être modifié par une mise à niveau. Les comptes
+appartiennent en revanche à des millions d'utilisateurs, qui devront agir eux-mêmes ou
+par l'intermédiaire de leur portefeuille. Chaque L2 devra en outre mettre à jour ses
+ponts et ses clés d'administration~\cite{ethereum-quantum}.
+
+% ---------------------------------------------------------------------
+\section{Lean Ethereum : la réponse en préparation}
+
+\subsection{Les briques techniques}
+
+En janvier 2026, la Fondation Ethereum a constitué une équipe dédiée au post-quantique,
+conduite par Thomas Coratger. Ses travaux s'inscrivent dans l'initiative
+\textbf{Lean Ethereum}, qui vise un protocole plus simple et plus
+durable~\cite{pq-ethereum,leanethereum}.
+
+La principale difficulté est la \textbf{taille} des signatures. Une signature leanXMSS
+occupe environ 3\,000~octets, contre 96 pour BLS, soit une trentaine de fois plus. De
+plus, les signatures BLS s'agrègent naturellement, ce que les signatures fondées sur le
+hachage ne permettent pas. La solution consiste à produire une \emph{preuve} unique que
+toutes les signatures ont été vérifiées. C'est le rôle de \textbf{leanVM}, une machine
+virtuelle à preuve minimale, qui compresse les données d'environ
+250~fois~\cite{pq-ethereum}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node[blocv, text width=3.1cm, minimum height=1.6cm] (a) at (0,0) {Validateurs\\\footnotesize signatures leanXMSS\\\footnotesize ($\approx$ 3\,000 octets)};
+  \node[bloc, text width=3.1cm, minimum height=1.6cm] (b) at (5.6,0) {leanVM\\\footnotesize vérifie et agrège};
+  \node[bloco, text width=3.1cm, minimum height=1.6cm] (c) at (11.2,0) {Bloc\\\footnotesize une preuve compacte};
+  \draw[fleche, line width=1.8pt] (a) -- node[above,font=\scriptsize]{volumineux} (b);
+  \draw[fleche] (b) -- node[above,font=\scriptsize]{$\approx$ 250$\times$ moins} (c);
+\end{tikzpicture}
+\caption{Agrégation de signatures post-quantiques par leanVM.}
+\label{fig:leanvm}
+\end{figure}
+
+Pour les comptes, l'\textbf{EIP-8141}, encore à l'état de brouillon, doit permettre à chacun de choisir son schéma de
+signature grâce à l'abstraction de compte~\cite{eip8141}. Cette \emph{agilité
+cryptographique} évite une bascule générale à date fixe. L'EIP-7702 ne suffit pas à
+elle seule : la clé ECDSA d'origine garde le contrôle du compte.
+
+\subsection{Le calendrier}
+
+Le plan de la Fondation enchaîne un registre de clés post-quantiques, des contrats
+précompilés vérifiant les nouvelles signatures, puis le consensus et l'agrégation
+complète. L'infrastructure de base est visée pour \textbf{2029}
+environ~\cite{pq-ethereum}. Dans sa version de décembre 2026, la page officielle
+d'Ethereum annonce des étapes plus proches pour les
+comptes~\cite{ethereum-quantum} :
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l X}
+\toprule
+Échéance & Étape \\
+\midrule
+1\textsuperscript{er} trimestre 2027 (prévu) & Mise à niveau Hegotá : les portefeuilles peuvent adopter de nouveaux types de signatures \\
+1\textsuperscript{er} semestre 2027 (cible) & Transactions résistantes au quantique sur le réseau principal \\
+Ensuite, sans date fixe & Migration des portefeuilles, des applications et des utilisateurs \\
+Vers 2029 (cible) & Achèvement de l'infrastructure post-quantique de base \\
+\bottomrule
+\end{tabularx}
+\caption{Jalons annoncés de la migration post-quantique (décembre 2026).}
+\label{tab:jalons}
+\end{table}
+
+Il s'agit d'objectifs et non d'engagements. Les reports de Glamsterdam rappellent que
+le calendrier d'Ethereum glisse régulièrement.
+
+\subsection{Conséquences pour les utilisateurs}
+
+La plupart des détenteurs n'ont rien à faire aujourd'hui. La migration sera
+volontaire et passera par les portefeuilles. Le premier risque, à court terme, est
+l'escroquerie : il n'existe ni « jeton résistant au quantique » à acheter, ni
+enregistrement urgent à effectuer, et une phrase de récupération ne se communique
+jamais~\cite{ethereum-quantum}.
+
+Une question de gouvernance reste ouverte : que faire des comptes inactifs, dont les
+propriétaires ont perdu leurs clés ou ne réagiront pas ? Les laisser exposés permettrait
+un jour à un attaquant de s'en emparer. Les geler reviendrait à intervenir sur la
+propriété d'autrui. Le débat rappelle celui de The DAO, dix ans plus tôt.
+
+\begin{aretenir}
+La menace quantique n'est pas immédiate, mais la migration est longue et déjà engagée.
+Elle touche quatre briques : comptes, consensus, blobs et preuves ZK. Pour un projet
+conçu aujourd'hui, la bonne pratique est de prévoir dès le départ la possibilité de
+changer d'algorithme de signature.
+\end{aretenir}

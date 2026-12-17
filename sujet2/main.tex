@@ -1,0 +1,230 @@
+% =====================================================================
+%  L'évolution de la blockchain Ethereum (2013-2026)
+%  Compilation : latexmk -pdf main.tex   (pdflatex + biber)
+% =====================================================================
+\documentclass[11pt,a4paper]{report}
+
+% ---------- Langue et encodage ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[autostyle=true]{csquotes}
+
+% ---------- Mise en page ----------
+\usepackage[a4paper,margin=2.2cm,headheight=14pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.0}
+\usepackage{parskip}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% ---------- Maths, tableaux, figures ----------
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\usepackage[most]{tcolorbox}
+
+% ---------- Code ----------
+\usepackage{listings}
+
+% ---------- Bibliographie ----------
+\usepackage[backend=biber,style=numeric,sorting=nyt,defernumbers=true,maxbibnames=4,giveninits=true,url=true,doi=true]{biblatex}
+\addbibresource{references.bib}
+
+% ---------- Liens (en dernier) ----------
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+
+% =====================================================================
+%  Style
+% =====================================================================
+\definecolor{bleu}{RGB}{190,79,35}       % orange ULHN
+\definecolor{bleuclair}{RGB}{249,234,227}
+\definecolor{vert}{RGB}{61,61,60}         % gris anthracite ULHN
+\definecolor{vertclair}{RGB}{236,236,235}
+\definecolor{orange}{RGB}{140,58,26}      % orange ULHN foncé
+\definecolor{orangeclair}{RGB}{243,224,214}
+\definecolor{gris}{RGB}{110,110,110}
+\definecolor{fondcode}{RGB}{246,246,246}
+
+% Titres de chapitres compacts
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{bleu}}
+  {\large\scshape Partie~\thechapter}
+  {4pt}
+  {\LARGE}[\vspace{2pt}{\color{bleu}\titlerule[1pt]}]
+\titlespacing*{\chapter}{0pt}{-20pt}{18pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{bleu}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{bleu!80!black}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection}{0.8em}{}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% En-têtes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gris}L'évolution d'Ethereum}
+\fancyhead[R]{\small\color{gris}\nouppercase{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\chaptermark}[1]{\markboth{Partie~\thechapter.~#1}{}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% Listings
+\lstdefinestyle{code}{
+  backgroundcolor=\color{fondcode},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{bleu}\bfseries,
+  commentstyle=\color{vert}\itshape,
+  stringstyle=\color{orange},
+  frame=single, rulecolor=\color{gray!50},
+  breaklines=true, showstringspaces=false,
+  numbers=left, numberstyle=\tiny\color{gris}, xleftmargin=1.5em,
+  columns=fullflexible, keepspaces=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c c}}1 {ô}{{\^o}}1 {î}{{\^i}}1 {É}{{\'E}}1
+}
+\lstset{style=code}
+\renewcommand{\lstlistingname}{Listing}
+
+% Encadrés
+\newtcolorbox{encadre}[1][]{colback=bleuclair,colframe=bleu,boxrule=0.6pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries,#1}
+\newtcolorbox{aretenir}{colback=vertclair,colframe=vert,boxrule=0.6pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,title={À retenir},fonttitle=\bfseries}
+
+% Styles TikZ communs
+\tikzset{
+  bloc/.style={draw=bleu, fill=bleuclair, rounded corners=3pt, align=center,
+               minimum height=1cm, inner sep=4pt, font=\small},
+  blocv/.style={draw=vert, fill=vertclair, rounded corners=3pt, align=center,
+               minimum height=1cm, inner sep=4pt, font=\small},
+  bloco/.style={draw=orange, fill=orangeclair, rounded corners=3pt, align=center,
+               minimum height=1cm, inner sep=4pt, font=\small},
+  fleche/.style={-{Stealth[length=2.2mm]}, thick, draw=gris},
+}
+% Pas de césure dans les blocs des schémas
+\tikzset{
+  bloc/.append style={execute at begin node={\hyphenpenalty=10000 }},
+  blocv/.append style={execute at begin node={\hyphenpenalty=10000 }},
+  bloco/.append style={execute at begin node={\hyphenpenalty=10000 }},
+}
+
+% Langage Solidity pour listings
+\lstdefinelanguage{Solidity}{
+  morekeywords={pragma,solidity,contract,function,mapping,address,uint256,bool,
+    public,external,internal,private,view,payable,returns,return,require,memory,
+    modifier,event,emit,constructor,import,is,if,else},
+  sensitive=true, morecomment=[l]{//}, morecomment=[s]{/*}{*/}, morestring=[b]"
+}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+% =====================================================================
+\begin{document}
+
+% ---------------- Page de titre ----------------
+\begin{titlepage}
+  \centering
+  \includegraphics[width=5.5cm]{images/logo_ulhn.png}\par
+  \vspace{1.2cm}
+  {\large\scshape Master 2 IWOCS -- Module : La Blockchain\par}
+  \vspace{0.4cm}
+  {\color{bleu}\rule{\linewidth}{1.2pt}\par}
+  \vspace{0.6cm}
+  {\Huge\bfseries\color{bleu} L'évolution de la blockchain Ethereum\par}
+  \vspace{0.4cm}
+  {\LARGE Des premiers smart contracts\\ à la résistance quantique (2013--2026)\par}
+  \vspace{0.6cm}
+  {\color{bleu}\rule{\linewidth}{1.2pt}\par}
+  \vspace{1.5cm}
+  {\Large Rapport de veille technologique\par}
+  \vspace{2cm}
+  \begin{minipage}[t]{0.48\linewidth}
+    \raggedright
+    {\large\bfseries Réalisé par :\par}
+    \vspace{0.2cm}
+    {\large Hamadou BA\\ Nicolas CHEVALIER\\ Mohamed SANOGO\par}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\linewidth}
+    \raggedleft
+    {\large\bfseries Sous la direction de :\par}
+    \vspace{0.2cm}
+    {\large M. Claude DUVALLET\par}
+  \end{minipage}
+  \vfill
+  {\large Université Le Havre Normandie\par}
+  \vspace{0.2cm}
+  {\large Année universitaire 2026--2027\par}
+\end{titlepage}
+
+% ---------------- Résumé ----------------
+\pagenumbering{roman}
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+\markboth{Résumé}{}
+
+Imaginée en 2013 et lancée en 2015, Ethereum a ajouté à la blockchain un état
+programmable : des programmes, les \emph{smart contracts}, y sont stockés et
+exécutés par l'ensemble du réseau. Depuis 2022, le protocole s'est profondément
+transformé. Il a abandonné la preuve de travail pour la preuve d'enjeu, confié
+l'essentiel de sa montée en charge à des réseaux de couche~2, les
+\emph{rollups}, et engagé une migration vers une cryptographie résistante aux
+ordinateurs quantiques.
+
+Ce rapport de veille retrace cette évolution et en examine les conséquences pour
+les entrepreneurs et les investisseurs. Il rappelle d'abord les origines
+d'Ethereum et les leçons de l'affaire The DAO, puis détaille les mises à niveau
+intervenues de The Merge (2022) à Fusaka (2025). Il étudie ensuite la sécurité du
+réseau et la pratique des smart contracts, avec pour étude de cas les travaux
+menés au Havre par Maxence Lambard sur la génération automatique de contrats.
+Il analyse enfin les usages, les opportunités et les risques, avant de présenter
+la menace quantique et la réponse préparée par la Fondation Ethereum.
+
+\textbf{Mots-clés :} blockchain, Ethereum, smart contract, preuve d'enjeu, rollup,
+blob, DeFi, tokenisation, cryptographie post-quantique.
+
+\tableofcontents
+
+% ---------------- Introduction générale ----------------
+\clearpage
+\pagenumbering{arabic}
+\input{parties/introduction}
+
+% ---------------- Parties ----------------
+\input{parties/partie1_origines}
+\input{parties/partie2_evolution_protocole}
+\input{parties/partie3_securite_smart_contracts}
+\input{parties/partie4_usages_opportunites_risques}
+\input{parties/partie5_menace_quantique}
+
+% ---------------- Conclusion ----------------
+\input{parties/conclusion}
+
+% ---------------- Annexes ----------------
+\input{parties/annexes}
+
+% ---------------- Bibliographie ----------------
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{Bibliographie et webographie}
+\markboth{Bibliographie et webographie}{}
+\nocite{*}
+\printbibheading[title={Bibliographie et webographie}]
+\printbibliography[keyword=ouvrage,heading=subbibliography,title={Ouvrages de référence}]
+\printbibliography[keyword=article,heading=subbibliography,title={Articles scientifiques}]
+\printbibliography[keyword=rapport,heading=subbibliography,title={Normes, rapports et documentation technique}]
+\printbibliography[keyword=web,heading=subbibliography,title={Ressources en ligne et communautés}]
+
+\end{document}

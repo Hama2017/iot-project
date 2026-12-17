@@ -1,0 +1,271 @@
+% =====================================================================
+%  PARTIE 1 — Les origines d'Ethereum
+% =====================================================================
+\chapter{Les origines d'Ethereum}
+\label{ch:origines}
+
+Cette partie pose le vocabulaire utilisé dans la suite du rapport
+(section~\ref{sec:rappels}), retrace la naissance d'Ethereum
+(section~\ref{sec:naissance}), explique ce qu'est un smart contract
+(section~\ref{sec:contrats}), puis revient sur The DAO, premier incident majeur du
+réseau (section~\ref{sec:dao}).
+
+% ---------------------------------------------------------------------
+\section{Rappels sur la blockchain}
+\label{sec:rappels}
+
+\subsection{Un registre distribué}
+
+Une \textbf{blockchain} est un registre répliqué sur un grand nombre de machines,
+les \emph{nœuds}. Elle repose sur trois éléments :
+\begin{itemize}
+  \item des \textbf{blocs}, qui regroupent les transactions dans un ordre donné ;
+  \item un \textbf{chaînage par hachage} : chaque bloc contient l'empreinte
+        cryptographique du précédent, si bien que modifier un bloc ancien
+        invalide tous les suivants ;
+  \item un \textbf{mécanisme de consensus}, qui permet à des nœuds ne se faisant
+        pas confiance de s'accorder sur le prochain bloc.
+\end{itemize}
+
+Bitcoin utilise ce registre pour suivre des transferts de
+monnaie~\cite{nakamoto2008}. Ethereum y ajoute un \textbf{état programmable} :
+chaque transaction peut déclencher l'exécution d'un programme par
+l'\emph{Ethereum Virtual Machine} (EVM), une machine virtuelle dont tous les
+nœuds reproduisent les calculs à l'identique~\cite{wood2014yellow}.
+
+\subsection{Le trilemme de la blockchain}
+
+Le \textbf{trilemme} résume une difficulté de conception : il est difficile
+d'améliorer à la fois la \emph{scalabilité} (le nombre de transactions traitées),
+la \emph{sécurité} (la résistance aux attaques) et la \emph{décentralisation} (la
+possibilité pour chacun de vérifier la chaîne avec un matériel ordinaire).
+Augmenter fortement la taille des blocs, par exemple, accroît le débit mais
+exclut les nœuds les plus modestes.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node[bloc, minimum width=3.4cm] (d) at (0,2.5) {Décentralisation\\\footnotesize beaucoup de vérificateurs};
+  \node[blocv, minimum width=3.4cm] (s) at (-3.9,0) {Sécurité\\\footnotesize attaque très coûteuse};
+  \node[bloco, minimum width=3.4cm] (c) at (3.9,0) {Scalabilité\\\footnotesize débit élevé, frais bas};
+  \draw[thick,draw=gris] (d.south west) -- (s.north);
+  \draw[thick,draw=gris] (d.south east) -- (c.north);
+  \draw[thick,draw=gris] (s) -- (c);
+\end{tikzpicture}
+\caption{Le trilemme de la blockchain : renforcer un sommet se fait souvent au détriment d'un autre.}
+\label{fig:trilemme}
+\end{figure}
+
+Ethereum répond à cette tension en séparant les rôles entre deux couches. La
+\textbf{couche~1} (L1) est le protocole lui-même, optimisé pour la sécurité et la
+décentralisation. La \textbf{couche~2} (L2) regroupe des réseaux qui exécutent les
+transactions hors de L1, puis y enregistrent leurs résultats. Ce choix, central
+depuis 2020, est détaillé dans la partie~\ref{ch:evolution}.
+
+% ---------------------------------------------------------------------
+\section{La naissance d'Ethereum (2013--2017)}
+\label{sec:naissance}
+
+Fin 2013, Vitalik Buterin diffuse un livre blanc qui propose une blockchain dotée
+d'un langage de programmation généraliste~\cite{buterin2014whitepaper}. L'année
+suivante, Gavin Wood spécifie formellement l'EVM dans le
+\emph{Yellow Paper}~\cite{wood2014yellow} et une prévente d'ether (ETH), la monnaie
+native du réseau, finance le développement. La première version publique,
+\emph{Frontier}, est lancée en juillet 2015~\cite{ethereum-history}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+   ev/.style={font=\scriptsize, align=center, text width=2.15cm},
+   pt/.style={circle, fill=#1, inner sep=2pt}]
+  \draw[fleche, line width=1.2pt] (-0.5,0) -- (15.7,0);
+  \foreach \x/\d/\t/\c/\p in {
+     0.4/2013/Livre blanc/vert/above,
+     2.1/2015/Frontier/vert/below,
+     3.8/2016/The DAO{,} scission avec Ethereum Classic/orange/above,
+     5.5/2017/Byzantium/vert/below,
+     7.2/2020/Beacon Chain/vert/above,
+     8.9/sept. 2022/The Merge : preuve d'enjeu/bleu/below,
+     10.6/avr. 2023/Shapella : retraits/bleu/above,
+     12.0/mars 2024/Dencun : blobs/bleu/below,
+     13.4/mai 2025/Pectra/bleu/above,
+     14.8/déc. 2025/Fusaka : PeerDAS/bleu/below}{
+       \node[pt=\c] (n) at (\x,0) {};
+       \node[ev, \p=3pt of n] {\textbf{\d}\\\t};
+  }
+\end{tikzpicture}
+\caption{Principales étapes d'Ethereum, de 2013 à 2025 (échelle non proportionnelle).}
+\label{fig:chronologie}
+\end{figure}
+
+Les années 2016 et 2017 voient apparaître les premières applications
+décentralisées et The DAO. La mise à niveau \emph{Byzantium}, en octobre 2017, est
+un \textbf{hard fork} : une modification des règles incompatible avec la version
+précédente, qui oblige tous les nœuds à se mettre à jour. C'est encore aujourd'hui
+le mode d'évolution normal d'Ethereum, et un hard fork consensuel ne crée pas de
+seconde chaîne.
+
+Parce qu'elle rend la valeur programmable, Ethereum est souvent qualifiée de
+blockchain de deuxième génération, par opposition à Bitcoin, centré sur le
+paiement.
+
+% ---------------------------------------------------------------------
+\section{Comptes, smart contracts et applications}
+\label{sec:contrats}
+
+\subsection{Deux types de comptes}
+
+L'état d'Ethereum est un ensemble de comptes, de deux
+natures~\cite{antonopoulos2018} :
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l X X}
+\toprule
+ & Compte externe (EOA) & Compte de contrat \\
+\midrule
+Contrôlé par & Une clé privée, détenue par une personne ou un logiciel & Son propre code, sans clé privée \\
+Contenu & Solde en ETH, compteur de transactions & Solde, code et mémoire persistante \\
+Initie une transaction & Oui & Non : il s'exécute lorsqu'il est appelé \\
+Perte de la clé & Perte définitive de l'accès aux fonds & Sans objet \\
+\bottomrule
+\end{tabularx}
+\caption{Les deux types de comptes d'Ethereum.}
+\label{tab:comptes}
+\end{table}
+
+Cette séparation historique est en train de s'assouplir : depuis 2025, un EOA peut
+déléguer son comportement à du code (section~\ref{sec:forks}).
+
+\subsection{Qu'est-ce qu'un smart contract ?}
+
+L'expression est antérieure à la blockchain : Nick Szabo l'emploie dès les années
+1990 pour désigner des engagements dont l'exécution est assurée par un
+protocole informatique~\cite{szabo1997}. Sur Ethereum, un \textbf{smart contract}
+est un programme stocké sur la chaîne (\emph{on-chain}) et exécuté par l'EVM. Il est
+généralement écrit en \textbf{Solidity}, dont la syntaxe à accolades rappelle
+JavaScript et C++, ou en \textbf{Vyper}, proche de Python, puis compilé en
+\emph{bytecode}.
+
+Trois propriétés le distinguent d'un programme classique :
+\begin{itemize}
+  \item il est \textbf{public} : chacun peut lire son bytecode et l'appeler ;
+  \item il est \textbf{immuable} par défaut : le code déployé ne peut pas être
+        modifié ;
+  \item son exécution est \textbf{payante} : chaque instruction consomme du
+        \textbf{gas}, unité de mesure du calcul facturée en ETH.
+\end{itemize}
+
+Le gas rémunère les producteurs de blocs et empêche qu'une boucle infinie ne bloque
+le réseau. Depuis août 2021, le prix du gas comprend une part de base, fixée par le
+protocole selon l'affluence et \emph{détruite}, et un pourboire versé au producteur
+du bloc~\cite{eip1559} :
+\[
+  \text{frais} = \text{gas consommé} \times (\text{frais de base} + \text{pourboire}).
+\]
+Un simple transfert d'ETH consomme 21\,000 unités de gas. Avec un prix total de
+10~gwei, soit $10^{-8}$~ETH par unité, il coûte donc 0,00021~ETH.
+
+\subsection{Standards et applications décentralisées}
+
+Des interfaces communes, les standards \textbf{ERC} (\emph{Ethereum Request for
+Comments}), rendent les contrats interopérables :
+\begin{itemize}
+  \item \textbf{ERC-20} : jetons fongibles, interchangeables entre eux, comme les
+        stablecoins~\cite{erc20} ;
+  \item \textbf{ERC-721} : jetons non fongibles (NFT), chacun étant
+        unique~\cite{erc721} ;
+  \item \textbf{ERC-1155} : gestion de plusieurs types de jetons, fongibles ou non,
+        dans un même contrat~\cite{erc1155}.
+\end{itemize}
+
+Une \textbf{dApp} (application décentralisée) associe une interface, le plus souvent
+un site web, à un ou plusieurs contrats. Lorsqu'elle a besoin d'une information
+extérieure à la chaîne (cours d'une monnaie, température d'un conteneur), elle
+recourt à un \textbf{oracle}. Celui-ci réintroduit un point de confiance : la
+blockchain garantit que la donnée n'a pas été modifiée après son enregistrement,
+non qu'elle était exacte.
+
+% ---------------------------------------------------------------------
+\section{The DAO (2016) : la première grande leçon}
+\label{sec:dao}
+
+\subsection{Les faits}
+
+Une \textbf{DAO} (\emph{Decentralized Autonomous Organization}) est une organisation
+dont les règles et la trésorerie sont gérées par des smart contracts. « The DAO »,
+projet porté par la société Slock.it, devait être un fonds d'investissement dont les
+participants voteraient les placements. Lancé au printemps 2016, il lève l'équivalent
+d'environ 150~millions de dollars.
+
+Le 17~juin 2016, un attaquant exploite une faille dans la fonction de sortie des
+fonds et détourne environ 3,6~millions d'ETH~\cite{ethereum-history,atzei2017}. La
+communauté se divise : faut-il laisser le code s'appliquer, ou intervenir ? Le
+20~juillet 2016, un hard fork transfère les fonds vers un contrat de
+remboursement. Les opposants continuent sur la chaîne d'origine, qui devient
+\textbf{Ethereum Classic}.
+
+\subsection{Le mécanisme de la réentrance}
+
+La faille est dite de \textbf{réentrance}. Le contrat envoie les fonds
+\emph{avant} de mettre à jour le solde. Or, envoyer de l'ETH à un contrat exécute
+le code de ce dernier, qui peut rappeler aussitôt la fonction de retrait alors que son
+solde paraît intact (figure~\ref{fig:reentrance}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node[bloc, minimum width=4cm] (v) at (0,0) {Contrat vulnérable};
+  \node[bloco, minimum width=4cm] (a) at (8.5,0) {Contrat attaquant};
+  \draw[dashed, draw=gris] (v.south) -- (0,-4.5);
+  \draw[dashed, draw=gris] (a.south) -- (8.5,-4.5);
+  \draw[fleche] (8.5,-1.1) -- node[above,font=\footnotesize]{1. \texttt{withdraw()}} (0,-1.1);
+  \draw[fleche] (0,-1.9) -- node[above,font=\footnotesize]{2. envoi des ETH (solde non mis à jour)} (8.5,-1.9);
+  \draw[fleche, draw=orange] (8.5,-2.7) -- node[above,font=\footnotesize]{3. rappel de \texttt{withdraw()} à la réception} (0,-2.7);
+  \draw[fleche, draw=orange] (0,-3.5) -- node[above,font=\footnotesize]{4. nouvel envoi des ETH} (8.5,-3.5);
+  \node[font=\footnotesize\itshape, text=gris] at (4.25,-4.2) {\dots{} puis répétition des étapes 3 et 4};
+\end{tikzpicture}
+\caption{Déroulement d'une attaque par réentrance.}
+\label{fig:reentrance}
+\end{figure}
+
+Le listing~\ref{lst:reentrance} oppose une version simplifiée de l'erreur et sa
+correction. Celle-ci suit le patron \emph{checks-effects-interactions} : vérifier les
+conditions, modifier l'état, et seulement ensuite appeler l'extérieur.
+
+\begin{lstlisting}[language=Solidity, caption={Retrait vulnérable à la réentrance et version corrigée (exemple pédagogique).}, label={lst:reentrance}]
+mapping(address => uint256) public balances;
+
+// Vulnérable : l'appel externe précède la mise à jour du solde
+function withdrawUnsafe() external {
+    uint256 amount = balances[msg.sender];
+    (bool ok, ) = msg.sender.call{value: amount}("");
+    require(ok);
+    balances[msg.sender] = 0;                 // trop tard
+}
+
+// Corrigé : checks, effects, interactions
+function withdraw() external {
+    uint256 amount = balances[msg.sender];
+    require(amount > 0);                      // 1. vérifications
+    balances[msg.sender] = 0;                 // 2. modification de l'état
+    (bool ok, ) = msg.sender.call{value: amount}("");  // 3. appel externe
+    require(ok);
+}
+\end{lstlisting}
+
+\subsection{Ce que l'on en retient}
+
+Contrairement à un logiciel classique, un smart contract défaillant ne se corrige
+pas par un simple correctif. Dans le cas de The DAO, il a fallu modifier les règles de
+toute la chaîne, une solution exceptionnelle. L'épisode montre aussi que la
+gouvernance est un problème \emph{social} autant que technique : le code n'a pas
+tranché le conflit, la communauté l'a fait, au prix d'une scission.
+
+\begin{aretenir}
+Ethereum a rendu la blockchain programmable. The DAO a montré le revers de cette
+propriété : un code immuable qui gère de la valeur doit être sûr \emph{avant} son
+déploiement. Les pratiques de sécurité actuelles découlent en grande partie de cet
+incident.
+\end{aretenir}

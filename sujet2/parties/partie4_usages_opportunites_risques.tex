@@ -1,0 +1,189 @@
+% =====================================================================
+%  PARTIE 4 — Usages, opportunités et risques
+% =====================================================================
+\chapter{Usages, opportunités et risques}
+\label{ch:usages}
+
+Les évolutions techniques décrites jusqu'ici n'ont d'intérêt économique que si elles
+servent des usages. Cette partie en dresse l'état, présente les prochaines évolutions,
+puis répond à la seconde moitié de la problématique : que peuvent en attendre les
+entrepreneurs et les investisseurs, et à quels risques s'exposent-ils ?
+
+% ---------------------------------------------------------------------
+\section{Usages et adoption}
+
+\subsection{Panorama}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l X l}
+\toprule
+Domaine & Exemples & Maturité \\
+\midrule
+Finance décentralisée (DeFi) & Uniswap (échange), Aave (prêt), stablecoins & Production \\
+Tokenisation d'actifs réels (RWA) & Parts de fonds, obligations & En croissance \\
+Identité & ENS, EAS, jetons liés (SBT), preuves ZK & En croissance \\
+Santé & Traçabilité, gestion du consentement & Pilotes \\
+Logistique & Séquestre, provenance, oracles & Pilotes \\
+IoT et énergie & Micro-paiements, données de capteurs & Recherche \\
+Jeux, NFT, DAO & Places de marché, gouvernance & Variable \\
+\bottomrule
+\end{tabularx}
+\caption{Principaux domaines d'usage d'Ethereum et niveau de maturité (appréciation des auteurs).}
+\label{tab:usages}
+\end{table}
+
+\paragraph{La finance.} C'est l'usage le plus avancé. Uniswap permet d'échanger des
+jetons et Aave d'en prêter, sans intermédiaire teneur de compte. Les
+\textbf{stablecoins}, jetons adossés le plus souvent au dollar, servent de moyen de
+paiement et de règlement. Ces services sont \emph{composables} : un contrat peut en
+appeler un autre, ce qui accélère l'innovation mais propage aussi les défaillances.
+
+\paragraph{La tokenisation.} Les \textbf{RWA} (\emph{Real World Assets}) représentent
+sur la chaîne des actifs traditionnels. Le gain attendu est un règlement plus rapide et
+des parts plus facilement divisibles. Le jeton ne vaut toutefois que par le lien
+juridique qui l'attache à l'actif.
+
+\paragraph{L'identité.} ENS associe un nom lisible à une adresse, et EAS permet de
+publier des attestations vérifiables. Les preuves à divulgation nulle de connaissance
+permettent de prouver une propriété, comme sa majorité, sans révéler sa date de
+naissance.
+
+\paragraph{La logistique, la santé et l'IoT.} Ces domaines en sont surtout aux
+expérimentations. La difficulté tient moins à la blockchain qu'à la fiabilité des
+données saisies. En santé, aucune donnée personnelle ne devrait être inscrite sur un
+registre public et ineffaçable : on y place au plus une empreinte ou une preuve de
+consentement, et avec prudence au regard du RGPD.
+
+\subsection{Quand une blockchain est-elle justifiée ?}
+
+Un cas d'usage n'a de sens que si la blockchain apporte de la désintermédiation, de la
+traçabilité entre acteurs distincts ou de la composabilité. Sinon, une base de données
+classique est plus simple, plus rapide et moins chère (figure~\ref{fig:decision}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[q/.style={bloc, text width=4.1cm, minimum height=1.3cm}]
+  \node[q] (a) at (0,0) {Plusieurs organisations écrivent-elles dans le registre ?};
+  \node[q] (b) at (5.6,0) {Manque-t-il un tiers accepté par tous ?};
+  \node[q] (c) at (11.2,0) {Règles et données peuvent-elles être publiques ou prouvées ?};
+  \node[blocv, text width=4.1cm] (n) at (5.6,-2.6) {\textbf{Base de données classique}};
+  \node[bloco, text width=4.1cm] (o) at (11.2,-2.6) {\textbf{Blockchain publique}\\à étudier};
+  \draw[fleche] (a) -- node[above,font=\scriptsize]{oui} (b);
+  \draw[fleche] (b) -- node[above,font=\scriptsize]{oui} (c);
+  \draw[fleche] (c) -- node[right,font=\scriptsize]{oui} (o);
+  \draw[fleche] (a.south) |- node[pos=0.25,left,font=\scriptsize]{non} (n.west);
+  \draw[fleche] (b) -- node[right,font=\scriptsize]{non} (n);
+  \draw[fleche] (c.south west) -- node[above left,font=\scriptsize]{non} (n.north east);
+\end{tikzpicture}
+\caption{Grille de décision simplifiée avant d'adopter une blockchain publique.}
+\label{fig:decision}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Perspectives techniques}
+\label{sec:perspectives}
+
+\paragraph{Glamsterdam.} La prochaine mise à niveau comprend deux évolutions
+principales. L'\textbf{ePBS} (EIP-7732) inscrit la séparation entre proposeurs et
+builders dans le protocole, ce qui réduit la dépendance aux relays~\cite{eip7732}. Les
+\textbf{listes d'accès au niveau du bloc} (EIP-7928) indiquent à l'avance les données
+utilisées et facilitent l'exécution en parallèle~\cite{eip7928}. Elle était prévue pour
+le second semestre 2026, mais les dernières informations consultées ne fixaient pas
+encore de date d'activation sur le réseau principal~\cite{ethereum-glamsterdam}.
+
+\paragraph{L'abstraction de compte.} L'ERC-4337, sans modifier le protocole, et
+l'EIP-7702 rendent les portefeuilles programmables~\cite{eip4337,eip7702} :
+récupération en cas de perte, frais pris en charge par l'application, règles de
+dépense.
+
+\paragraph{Les \emph{intents} et l'abstraction de chaîne.} L'utilisateur exprime un
+résultat (« échanger 100 euros en ETH au meilleur prix ») et des intermédiaires
+spécialisés cherchent comment l'obtenir. Il n'a plus à choisir sa chaîne, mais doit
+faire confiance au bon fonctionnement de ces intermédiaires.
+
+\paragraph{Le restaking.} Popularisé par EigenLayer, il réutilise les ETH déjà mis en
+jeu pour sécuriser d'autres services. Le rendement augmente, mais les risques
+s'additionnent : une sanction dans un service peut en affecter d'autres en cascade.
+
+\paragraph{Les zkEVM et la confidentialité.} Les \textbf{zkEVM} prouvent l'exécution
+correcte de programmes EVM. Les enjeux sont le coût des preuves et la décentralisation de
+ceux qui les calculent. Des projets comme Aztec emploient les mêmes techniques pour
+des transactions confidentielles.
+
+% ---------------------------------------------------------------------
+\section{Opportunités}
+
+\subsection{Pour les entrepreneurs}
+
+\begin{itemize}
+  \item \textbf{Des coûts d'exécution réduits.} Des services reposant sur de petites
+        transactions, impossibles sur L1, deviennent envisageables sur L2.
+  \item \textbf{Des briques existantes.} Standards, contrats audités et protocoles
+        composables raccourcissent le développement.
+  \item \textbf{Une meilleure expérience utilisateur.} L'abstraction de compte permet
+        de masquer les frais et la gestion des clés.
+  \item \textbf{Un marché de services.} L'audit, l'outillage, la conformité et la
+        formation répondent à un besoin direct des porteurs de projets.
+\end{itemize}
+
+\subsection{Pour les investisseurs}
+
+\begin{itemize}
+  \item \textbf{Un actif productif.} Le staking rémunère la détention d'ETH, avec un
+        rendement variable et en baisse à mesure que les ETH immobilisés augmentent.
+  \item \textbf{Un accès réglementé.} Des fonds cotés (ETF) détenant de l'ether au
+        comptant sont négociés aux États-Unis depuis juillet 2024.
+  \item \textbf{Une exposition à l'écosystème}, par les jetons de protocoles, les
+        entreprises du secteur ou les actifs tokenisés, aux profils de risque très
+        différents.
+\end{itemize}
+
+La valeur créée par les L2 ne revient pas mécaniquement aux détenteurs d'ETH. La baisse
+des frais profite aux utilisateurs, mais réduit aussi la part détruite par l'EIP-1559.
+
+% ---------------------------------------------------------------------
+\section{Risques}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l X X}
+\toprule
+Nature & Manifestations & Moyens de réduction \\
+\midrule
+Technique & Bugs, attaques de ponts, MEV, séquenceurs centralisés & Audits, limitation des montants, choix de L2 matures \\
+Réglementaire & MiCA, positions de la SEC, fiscalité & Analyse juridique en amont, prestataires agréés \\
+Économique & Volatilité, rendements incertains, perte de parité d'un stablecoin & Diversification, trésorerie en monnaie courante \\
+Adoption & Expérience utilisateur, perte de clés, hameçonnage & Abstraction de compte, formation, support \\
+Long terme & Obsolescence de la cryptographie actuelle & Contrats évolutifs, suivi de la migration (partie~\ref{ch:quantique}) \\
+\bottomrule
+\end{tabularx}
+\caption{Principaux risques et moyens de les réduire.}
+\label{tab:risques}
+\end{table}
+
+Le cadre européen s'est clarifié avec le \textbf{règlement MiCA} (\emph{Markets in
+Crypto-Assets}), qui encadre l'émission de crypto-actifs et les prestataires de
+services~\cite{mica2023}. La période transitoire s'est achevée au plus tard le
+1\textsuperscript{er}~juillet 2026 : un prestataire doit désormais être agréé pour
+servir des clients dans l'Union~\cite{esma2026}. Un projet entrepreneurial doit donc
+déterminer très tôt s'il entre dans ce champ. Une démarche comparable s'impose aux
+États-Unis, au regard des positions de la SEC.
+
+\begin{encadre}[title={Recommandations}]
+\textbf{Entrepreneurs :} vérifier d'abord que la blockchain est justifiée ; choisir la L2
+selon sa gouvernance et non seulement ses frais ; prévoir dans le budget un audit avant
+chaque mise en production ; faire qualifier juridiquement le projet.
+
+\textbf{Investisseurs :} examiner le code, les audits et les détenteurs des droits
+d'administration ; se méfier des rendements dont l'origine n'est pas claire ;
+diversifier et n'engager que des sommes que l'on peut perdre.
+
+\textbf{Dans les deux cas :} maintenir une veille sur les EIP et les notes de version des
+clients.
+\end{encadre}
+
+Ces éléments relèvent d'une analyse technologique et ne constituent pas un conseil en
+investissement.

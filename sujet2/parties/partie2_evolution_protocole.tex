@@ -1,0 +1,302 @@
+% =====================================================================
+%  PARTIE 2 — La transformation du protocole depuis 2022
+% =====================================================================
+\chapter{La transformation du protocole depuis 2022}
+\label{ch:evolution}
+
+Deux changements structurent l'histoire récente d'Ethereum : le remplacement du
+mécanisme de consensus (section~\ref{sec:merge}) et l'abandon du plan initial de
+passage à l'échelle au profit des rollups (sections~\ref{sec:roadmap}
+et~\ref{sec:rollups}). Les mises à niveau qui ont suivi ont surtout servi cette
+seconde orientation (section~\ref{sec:forks}).
+
+% ---------------------------------------------------------------------
+\section{The Merge : le passage à la preuve d'enjeu}
+\label{sec:merge}
+
+\subsection{De la preuve de travail à la preuve d'enjeu}
+
+Jusqu'en 2022, Ethereum reposait, comme Bitcoin, sur la \textbf{preuve de travail}
+(\emph{Proof of Work}, PoW) : des mineurs dépensent de l'électricité pour obtenir le
+droit de produire un bloc. Dans la \textbf{preuve d'enjeu} (\emph{Proof of Stake},
+PoS), des \textbf{validateurs} immobilisent des ETH en garantie. La dépense
+d'énergie est remplacée par un capital exposé à des sanctions.
+
+La chaîne balise (\emph{Beacon Chain}) fonctionnait en parallèle depuis décembre
+2020 pour éprouver ce mécanisme. Le 15~septembre 2022, \textbf{The Merge} l'a
+fusionnée avec la chaîne d'exécution existante, sans interruption du
+réseau~\cite{ethereum-merge}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node[blocv, minimum width=5.2cm] (pow) at (0,1.5) {Chaîne d'exécution\\\footnotesize transactions, contrats ; minage (PoW)};
+  \node[bloc, minimum width=5.2cm] (bc) at (0,-0.2) {Beacon Chain (déc. 2020)\\\footnotesize consensus en PoS, sans transactions};
+  \node[bloco, minimum width=2.6cm, minimum height=1.6cm] (m) at (5.5,0.65) {\textbf{The Merge}\\\footnotesize 15 sept. 2022};
+  \node[bloc, minimum width=4cm, minimum height=1.6cm] (e) at (10.8,0.65) {Ethereum unique\\\footnotesize couche d'exécution\\\footnotesize + couche de consensus};
+  \draw[fleche] (pow.east) -- (m.north west);
+  \draw[fleche] (bc.east) -- (m.south west);
+  \draw[fleche] (m) -- (e);
+\end{tikzpicture}
+\caption{The Merge : la chaîne d'exécution adopte le consensus de la Beacon Chain.}
+\label{fig:merge}
+\end{figure}
+
+\subsection{Fonctionnement du consensus}
+
+Pour devenir validateur, il faut déposer au moins 32~ETH. Le temps est découpé en
+créneaux de 12~secondes (\emph{slots}), regroupés par 32 en \emph{epochs}. À chaque
+créneau, un validateur tiré au sort propose un bloc et un comité atteste de sa
+validité. Le consensus combine deux mécanismes~\cite{buterin2020gasper} :
+\begin{itemize}
+  \item \textbf{LMD-GHOST} (\emph{Latest Message Driven Greedy Heaviest Observed
+        SubTree}) choisit la branche à suivre, celle qui réunit le plus de votes
+        récents ;
+  \item \textbf{Casper FFG} (\emph{Friendly Finality Gadget}) rend les blocs
+        \emph{définitifs} lorsque des validateurs représentant au moins deux tiers de
+        l'enjeu les ont approuvés~\cite{buterin2017casper}. En régime normal, cela prend
+        environ deux epochs, soit une douzaine de minutes.
+\end{itemize}
+
+Un validateur qui commet une faute prouvable, par exemple en signant deux blocs
+concurrents, subit le \textbf{slashing} : il perd une partie de son dépôt et est
+exclu. Annuler un bloc finalisé supposerait donc de sacrifier au moins un tiers des
+ETH mis en jeu. C'est ce que l'on appelle la \emph{sécurité économique}.
+
+\subsection{Effets mesurables}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l X X}
+\toprule
+Critère & Avant (preuve de travail) & Après (preuve d'enjeu) \\
+\midrule
+Producteurs de blocs & Mineurs & Validateurs (32 ETH au minimum) \\
+Ressource engagée & Électricité et matériel & Capital en ETH \\
+Énergie consommée & Référence & Environ $-99{,}95$~\% \\
+Émission quotidienne & $\approx$ 14\,700~ETH, dont 13\,000 pour les mineurs & $\approx$ 1\,700~ETH au moment du Merge \\
+Sanction d'une fraude & Dépense perdue & Destruction d'une partie du dépôt \\
+\bottomrule
+\end{tabularx}
+\caption{Ethereum avant et après The Merge (d'après~\cite{ethereum-merge,ethereum-issuance}).}
+\label{tab:merge}
+\end{table}
+
+L'émission nette a reculé d'environ 88,7~\% au moment de la
+transition~\cite{ethereum-issuance}. Elle est depuis remontée, car elle croît comme la
+racine carrée des ETH immobilisés : avec environ 44~millions d'ETH en jeu fin 2026, la
+formule du protocole donne de l'ordre de 3\,000~ETH par jour, soit encore près de cinq
+fois moins qu'avant The Merge. L'ETH est par ailleurs devenu un \emph{actif
+productif} : son immobilisation (\textbf{staking}) est rémunérée.
+
+\begin{encadre}[title={Une confusion fréquente}]
+The Merge n'a \emph{pas} réduit les frais de transaction. C'est un changement de
+consensus, sans effet notable sur la capacité du réseau. La baisse des coûts est venue
+plus tard, avec les rollups et les blobs.
+\end{encadre}
+
+% ---------------------------------------------------------------------
+\section{De « Serenity » à une feuille de route par étapes}
+\label{sec:roadmap}
+
+Vers 2020, le plan s'appelait \emph{Serenity} ou « Ethereum~2.0 ». Il prévoyait une
+nouvelle chaîne découpée en fragments (\emph{shards}) traitant les transactions en
+parallèle. Le terme « Eth2 » a été abandonné en 2022, car il laissait croire à un
+nouveau réseau et à une nouvelle monnaie, une ambiguïté exploitée par des escrocs. Le
+tableau~\ref{tab:serenity} résume l'écart entre cette vision et la réalité.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\hsize=0.8\hsize}X >{\hsize=1.2\hsize}X}
+\toprule
+\textbf{Vision de 2020--2022} & \textbf{Situation en 2026} \\
+\midrule
+« Ethereum 2.0 », \emph{Serenity} & Une seule chaîne Ethereum, améliorée par mises à niveau successives \\
+Sharding de l'exécution & Rollups, complétés par un sharding des \emph{données} (blobs, danksharding) \\
+\emph{Plasma} & Remplacé par les rollups optimistes et ZK \\
+« Casper » à venir & Preuve d'enjeu en production depuis The Merge \\
+\bottomrule
+\end{tabularx}
+\caption{De la vision « Ethereum 2.0 » à l'état de l'art.}
+\label{tab:serenity}
+\end{table}
+
+Dans \emph{Endgame}, publié en 2021, Vitalik Buterin anticipe une production de blocs
+spécialisée, contrebalancée par une vérification accessible à
+tous~\cite{buterin2021endgame}. Cette idée inspire la feuille de route de 2022,
+organisée en chantiers menés en parallèle plutôt qu'en étapes strictement
+successives :
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.3cm, every node/.append style={text width=2cm, font=\footnotesize, minimum height=1.5cm}]
+  \node[blocv] (a) {\textbf{Merge}\\preuve d'enjeu};
+  \node[bloc, right=of a] (b) {\textbf{Surge}\\rollups, blobs};
+  \node[bloc, right=of b] (c) {\textbf{Scourge}\\MEV, centralisation};
+  \node[bloc, right=of c] (d) {\textbf{Verge}\\vérification légère};
+  \node[bloc, right=of d] (e) {\textbf{Purge}\\simplification};
+  \node[bloc, right=of e] (f) {\textbf{Splurge}\\finitions};
+  \foreach \i/\j in {a/b,b/c,c/d,d/e,e/f} \draw[fleche] (\i) -- (\j);
+\end{tikzpicture}
+\caption{Les six chantiers de la feuille de route d'Ethereum (en gris, le chantier livré).}
+\label{fig:roadmap}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Surge} vise la scalabilité par les rollups et la disponibilité des
+        données ;
+  \item \textbf{Scourge} s'attaque aux risques de centralisation, notamment ceux liés
+        à la MEV (section~\ref{sec:points-durs}) ;
+  \item \textbf{Verge} doit permettre de vérifier un bloc sans stocker tout l'état du
+        réseau (\emph{statelessness}) ;
+  \item \textbf{Purge} allège le protocole et l'historique à conserver ;
+  \item \textbf{Splurge} rassemble les autres améliorations, dont l'abstraction de
+        compte.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Les rollups : passer à l'échelle par la couche 2}
+\label{sec:rollups}
+
+\subsection{Principe}
+
+Un \textbf{rollup} exécute les transactions en dehors de L1, les regroupe par lots,
+puis publie sur L1 les données compressées et un engagement sur le nouvel état. Un
+opérateur, le \textbf{séquenceur}, ordonne les transactions. Comme les données restent
+publiques, chacun peut reconstituer l'état du rollup et le contester. La sécurité de L1
+demeure ainsi la racine de confiance, tandis que ses coûts sont partagés entre des
+centaines de transactions~\cite{ethereum-l2}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \node[blocv, text width=2.5cm] (u) at (0,0) {Utilisateurs\\\footnotesize transactions signées};
+  \node[bloc, text width=2.9cm] (s) at (4.3,0) {Séquenceur L2\\\footnotesize ordonne et exécute};
+  \node[bloc, text width=2.9cm] (l) at (8.9,0) {Lot compressé\\\footnotesize + nouvel état};
+  \node[bloco, text width=3.2cm] (b) at (6.2,-2.5) {Données\\\footnotesize publiées en blobs};
+  \node[bloco, text width=3.2cm] (p) at (11.2,-2.5) {Contrat du rollup\\\footnotesize preuve ou contestation};
+  \draw[fleche] (u) -- (s);
+  \draw[fleche] (s) -- (l);
+  \draw[fleche] (l) -- (b);
+  \draw[fleche] (l) -- (p);
+  \begin{scope}[on background layer]
+    \node[draw=gris, dashed, rounded corners=6pt, fit=(b)(p), inner sep=8pt,
+      label={[font=\footnotesize\itshape,text=gris]below:Ethereum L1 : règlement et disponibilité des données}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Fonctionnement général d'un rollup.}
+\label{fig:rollup}
+\end{figure}
+
+\subsection{Deux familles de rollups}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l X X}
+\toprule
+ & Rollups optimistes & Rollups ZK \\
+\midrule
+Hypothèse & Le lot est valide sauf preuve du contraire & Le lot n'est accepté qu'avec une preuve \\
+Mécanisme & Preuve de fraude, durant une fenêtre de contestation & Preuve cryptographique de validité \\
+Retrait vers L1 & Environ 7 jours & Plus rapide, dès la preuve vérifiée \\
+Coût principal & Immobilisation des fonds au retrait & Calcul des preuves \\
+Exemples & Arbitrum, OP Mainnet, Base & zkSync Era, Starknet, Scroll, Linea \\
+\bottomrule
+\end{tabularx}
+\caption{Comparaison des rollups optimistes et des rollups ZK (\emph{zero-knowledge}).}
+\label{tab:rollups}
+\end{table}
+
+Les rollups ne sont pas encore pleinement autonomes. Leur séquenceur est souvent
+exploité par une seule entreprise, qui peut retarder des transactions ou tomber en
+panne. Leurs contrats peuvent parfois être modifiés par un petit groupe de
+signataires. Le site L2BEAT publie une évaluation de la maturité de chaque
+réseau~\cite{l2beat}, qu'il est utile de consulter avant d'en choisir un.
+
+% ---------------------------------------------------------------------
+\section{Les mises à niveau de 2023 à 2025}
+\label{sec:forks}
+
+Toute modification du protocole est décrite dans une \textbf{EIP} (\emph{Ethereum
+Improvement Proposal}), une proposition numérotée et discutée publiquement. Un hard
+fork en active plusieurs à la fois.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l l X}
+\toprule
+Mise à niveau & Date & Apports principaux \\
+\midrule
+Shanghai/Capella & avril 2023 & Retrait des ETH mis en staking \\
+Dencun & mars 2024 & EIP-4844 : création des blobs, forte baisse des frais des L2 \\
+Pectra & mai 2025 & EIP-7702 : un EOA peut déléguer à du code ; EIP-7251 : solde effectif d'un validateur porté jusqu'à 2\,048~ETH ; EIP-7691 : davantage de blobs \\
+Fusaka & décembre 2025 & EIP-7594 : PeerDAS, capacité de données accrue \\
+\bottomrule
+\end{tabularx}
+\caption{Mises à niveau d'Ethereum postérieures à The Merge (d'après~\cite{ethereum-history}).}
+\label{tab:forks}
+\end{table}
+
+\subsection{Dencun et les blobs}
+
+Avant 2024, les rollups publiaient leurs données dans l'espace ordinaire des
+transactions, conservé indéfiniment et donc cher. L'EIP-4844 introduit les
+\textbf{blobs}, des paquets de 128~Kio conservés environ 18~jours, le temps de
+permettre les contestations~\cite{eip4844}. Leur prix dépend d'un marché distinct de
+celui du gas d'exécution : l'affluence sur L1 ne renchérit plus directement les
+données des L2.
+
+\subsection{Pectra : comptes et validateurs}
+
+Avec l'\textbf{EIP-7702}, un compte externe peut désigner un contrat dont il adopte le
+comportement~\cite{eip7702}. Un portefeuille ordinaire peut alors regrouper plusieurs
+opérations, faire payer les frais par un tiers ou fixer des limites de dépense. La
+contrepartie est un nouveau vecteur d'hameçonnage : signer une délégation malveillante
+revient à céder le contrôle du compte.
+
+L'\textbf{EIP-7251} autorise un validateur à détenir un solde effectif de
+2\,048~ETH, contre 32 auparavant~\cite{eip7251}. Le seuil d'entrée ne change pas, mais
+les grands opérateurs peuvent regrouper leurs validateurs, ce qui réduit le nombre de
+messages échangés. C'est pourquoi le nombre de validateurs a baissé, d'environ un
+million à près de 865\,000 au troisième trimestre 2026, alors même que les ETH
+immobilisés augmentaient~\cite{staking2026}.
+
+\subsection{Fusaka et PeerDAS}
+
+Augmenter le nombre de blobs oblige en principe chaque nœud à télécharger davantage de
+données. \textbf{PeerDAS} (\emph{Peer Data Availability Sampling}) lève cette
+contrainte : chaque nœud ne conserve qu'une partie des données et en vérifie des
+échantillons auprès de ses pairs. Un codage redondant permet de reconstituer
+l'ensemble à partir de la moitié des fragments~\cite{eip7594}. C'est une étape vers le
+\textbf{danksharding} complet. Fusaka, activée le 3~décembre 2025, permet aussi d'ajuster le nombre de blobs par de
+petites mises à niveau dédiées~\cite{fusaka2025} (figure~\ref{fig:blobs}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=0.13cm]
+  \draw[draw=gris] (0,0) -- (12.4,0);
+  \foreach \y in {5,10,15,20} {
+    \draw[gray!25] (0,\y) -- (12.4,\y);
+    \node[left,font=\scriptsize,text=gris] at (0,\y) {\y};}
+  \foreach \x/\c/\m/\n in {1/3/6/{Dencun\\mars 2024},4/6/9/{Pectra\\mai 2025},7/10/15/{Ajustement 1\\déc. 2025},10/14/21/{Ajustement 2\\janv. 2026}}{
+    \fill[bleu] (\x,0) rectangle (\x+0.65,\c);
+    \fill[vert!55] (\x+0.72,0) rectangle (\x+1.37,\m);
+    \node[above,font=\scriptsize] at (\x+0.32,\c) {\c};
+    \node[above,font=\scriptsize] at (\x+1.04,\m) {\m};
+    \node[below,font=\scriptsize,align=center] at (\x+0.68,-0.3) {\n};}
+  \fill[bleu] (0.5,20.3) rectangle (0.85,22.3); \node[right,font=\scriptsize] at (0.9,21.3) {cible};
+  \fill[vert!55] (2.2,20.3) rectangle (2.55,22.3); \node[right,font=\scriptsize] at (2.6,21.3) {maximum};
+\end{tikzpicture}
+\caption{Nombre de blobs par bloc, cible et maximum (d'après~\cite{eip4844,fusaka2025}).}
+\label{fig:blobs}
+\end{figure}
+
+\begin{aretenir}
+Ethereum n'est pas devenue « Ethereum~2.0 ». The Merge a changé le consensus et
+réduit l'énergie consommée ; les rollups et les blobs ont réduit les frais. L1 tend à
+devenir une couche de règlement et de disponibilité des données pour les L2.
+\end{aretenir}

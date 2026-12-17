@@ -1,0 +1,492 @@
+% =====================================================================
+%  L'évolution de la blockchain Ethereum -- version épurée
+%  Compilation : pdflatex presentation_ethereum_epuree.tex  (2 fois)
+%  Notes d'orateur : pdflatex notes_orateur.tex             (2 fois)
+% =====================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{tikz}
+\graphicspath{{../images/}}
+\usetikzlibrary{arrows.meta,positioning}
+
+% ---------- Couleurs ----------
+\definecolor{bleu}{RGB}{39,70,141}
+\definecolor{texte}{RGB}{35,55,59}
+\definecolor{accent}{RGB}{204,102,0}
+\definecolor{bloc}{RGB}{226,230,230}
+\definecolor{gris}{RGB}{120,130,132}
+\definecolor{fond}{RGB}{250,250,250}
+
+% ---------- Thème ----------
+\setbeamercolor{normal text}{fg=texte,bg=fond}
+\setbeamercolor{structure}{fg=bleu}
+\setbeamercolor{frametitle}{fg=white,bg=bleu}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\color{bleu}\raisebox{0.25ex}{\rule{0.8ex}{0.8ex}}}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.6ex,dp=1.6ex,leftskip=0.8cm]{frametitle}%
+    \insertframetitle
+  \end{beamercolorbox}}
+\setbeamertemplate{footline}{%
+  \hspace*{0.8cm}\smash{\raisebox{-0.12cm}{\includegraphics[height=0.62cm]{logo_ulhn}}}%
+  \hfill{\color{gris}\scriptsize\insertframenumber}\hspace*{0.5cm}\vspace*{0.35cm}}
+\setbeamersize{text margin left=0.8cm,text margin right=0.8cm}
+
+% ---------- Briques ----------
+\tikzset{
+  carte/.style={fill=bloc, align=center, inner sep=6pt, text=texte},
+  pleine/.style={fill=bleu, text=white, align=center, inner sep=6pt},
+  fl/.style={-{Stealth[length=2.4mm]}, thick, draw=gris},
+}
+% \chiffre{valeur}{légende}
+\newcommand{\chiffre}[2]{%
+  \begin{minipage}[t]{0.31\linewidth}\centering
+    {\fontsize{21}{25}\selectfont\bfseries\color{bleu}#1\par}\vspace{4pt}
+    {\small #2\par}
+  \end{minipage}}
+% \cle{phrase à retenir}
+\newcommand{\cle}[1]{%
+  \begin{center}\colorbox{bloc}{\parbox{0.94\linewidth}{\centering\vspace{3pt}#1\vspace{3pt}}}\end{center}}
+\newcommand{\orange}[1]{\textbf{\color{accent}#1}}
+
+\lstset{basicstyle=\ttfamily\footnotesize, keywordstyle=\color{bleu}\bfseries,
+  morekeywords={pragma,solidity,contract,uint256,public,function,external},
+  showstringspaces=false, columns=fullflexible, keepspaces=true,
+  backgroundcolor=\color{bloc}, frame=single, rulecolor=\color{bloc}, framesep=5pt, xleftmargin=6pt}
+
+% =====================================================================
+\begin{document}
+
+% ---------- garde ----------
+\begin{frame}[plain]
+  \includegraphics[width=3cm]{logo_ulhn}\par
+  \vspace{0.8cm}
+  {\LARGE\bfseries L'évolution de la blockchain Ethereum\par}
+  \vspace{0.25cm}
+  {\large Veille technologique 2013--2026\par}
+  \vspace{0.35cm}
+  {\color{bleu}\rule{\linewidth}{0.8pt}\par}
+  \vspace{0.45cm}
+  Hamadou BA -- Nicolas CHEVALIER -- Mohamed SANOGO\par
+  \vspace{0.15cm}
+  {\small\color{gris}18 décembre 2026 \quad Master 2 IWOCS, La Blockchain\par}
+  \note{Se présenter et annoncer le sujet : comment Ethereum a changé, surtout depuis 2022.}
+\end{frame}
+
+% La page de garde ne compte pas : « Problématique » est la slide 1.
+\setcounter{framenumber}{0}
+
+% ---------- 1 ----------
+\begin{frame}{Problématique}
+  \begin{center}
+    {\Large Comment Ethereum a-t-il évolué \textbf{depuis 2022},\\[3pt]
+    et quelles \textbf{opportunités} et quels \textbf{risques}\\[3pt]
+    pour les entrepreneurs et les investisseurs ?\par}
+    \vspace{0.9cm}
+    \begin{tikzpicture}[node distance=0.5cm, every node/.style={text width=3.7cm, minimum height=1.25cm}]
+      \node[carte] (a) {\textbf{1.} D'où il vient};
+      \node[carte, right=of a] (b) {\textbf{2.} Ce qui a changé};
+      \node[carte, right=of b] (c) {\textbf{3.} Ce que cela change};
+    \end{tikzpicture}
+  \end{center}
+  \note{Rappels à donner à l'oral.
+
+  Blockchain : registre distribué, blocs chaînés par hachage, consensus entre nœuds. Ethereum y ajoute un état programmable, exécuté par l'EVM.
+
+  Trilemme : scalabilité, sécurité, décentralisation. L1 est le protocole ; L2 exécute hors de L1 et y règle ses résultats.}
+\end{frame}
+
+% ---------- 2 ----------
+\begin{frame}{Ethereum : la valeur devient programmable}
+  \centering
+  \vspace{0.3cm}
+  \begin{tikzpicture}
+    \draw[fl, line width=1.2pt] (-0.9,0) -- (12.9,0);
+    \foreach \x/\d/\t in {0.4/2013/Livre blanc,3.2/2015/Lancement\\(Frontier),6/2016/The DAO,8.8/2022/The Merge,11.6/2025/Pectra\\et Fusaka}{
+      \fill[bleu] (\x,0) circle (3pt);
+      \node[above=5pt, font=\bfseries\color{bleu}] at (\x,0) {\d};
+      \node[below=5pt, align=center, font=\small] at (\x,0) {\t};}
+  \end{tikzpicture}
+  \vspace{0.7cm}
+
+  \cle{Bitcoin enregistre des \textbf{transferts}. Ethereum exécute des \textbf{programmes}.}
+  \note{2013 : livre blanc de Vitalik Buterin. 2014 : prévente de l'ether. Juillet 2015 : Frontier. 2017 : hard fork Byzantium.
+
+  Deux types de comptes : EOA, contrôlé par une clé privée ; contrat, constitué de code et d'un état, sans clé privée.}
+\end{frame}
+
+% ---------- 3 ----------
+\begin{frame}{Smart contract : un programme sur la chaîne}
+  \centering
+  \vspace{0.2cm}
+  \begin{tikzpicture}[node distance=0.5cm, every node/.style={text width=3.7cm, minimum height=2.1cm}]
+    \node[carte] (a) {\textbf{\color{bleu}Public}\\[4pt]\small chacun peut le lire\\et l'appeler};
+    \node[carte, right=of a] (b) {\textbf{\color{bleu}Immuable}\\[4pt]\small le code déployé\\ne change pas};
+    \node[carte, right=of b] (c) {\textbf{\color{bleu}Payant}\\[4pt]\small chaque calcul\\consomme du gas};
+  \end{tikzpicture}
+  \vspace{0.6cm}
+
+  Standards : \textbf{ERC-20} (jetons) \quad \textbf{ERC-721} (NFT) \quad \textbf{ERC-1155} (mixte)
+  \note{Écrit en Solidity ou en Vyper, exécuté par l'EVM. Immuable par défaut : le proxy permet une mise à jour, voir la slide « en pratique ».
+
+  Une dApp associe une interface et des contrats, plus des oracles si elle a besoin de données extérieures.}
+\end{frame}
+
+% ---------- 4 ----------
+\begin{frame}{The DAO (2016) : la première grande leçon}
+  \vspace{0.3cm}
+  \chiffre{150 M\$}{levés au printemps 2016}\hfill
+  \chiffre{3,6 M ETH}{détournés le 17 juin\\par réentrance}\hfill
+  \chiffre{2 chaînes}{Ethereum et\\Ethereum Classic}
+  \vspace{0.8cm}
+
+  \cle{Un contrat doit être sûr \orange{avant} son déploiement.}
+  \note{The DAO : fonds d'investissement décentralisé porté par Slock.it.
+
+  Réentrance : le contrat envoie les fonds avant de mettre le solde à jour ; l'attaquant rappelle la fonction entre les deux. Parade : checks-effects-interactions.
+
+  20 juillet 2016 : hard fork pour rendre les fonds. Les opposants restent sur Ethereum Classic. La gouvernance est aussi un problème social.}
+\end{frame}
+
+% ---------- 5 ----------
+\begin{frame}{The Merge : le passage à la preuve d'enjeu}
+  \vspace{0.3cm}
+  \chiffre{$-$99,95 \%}{d'énergie consommée}\hfill
+  \chiffre{$-$88,7 \%}{d'émission d'ETH\\au moment du Merge}\hfill
+  \chiffre{32 ETH}{minimum pour devenir\\validateur}
+  \vspace{0.8cm}
+
+  \cle{\orange{Attention :} The Merge n'a pas réduit les frais.}
+  \note{15 septembre 2022 : fusion de la Beacon Chain et de la chaîne d'exécution. Fin du minage.
+
+  Consensus : Casper FFG pour la finalité, LMD-GHOST pour le choix de branche. Faute prouvable : slashing.
+
+  Si l'on nous interroge sur l'émission : elle est remontée avec le nombre d'ETH en staking (environ 44 millions). Elle reste près de 5 fois plus faible qu'avant.}
+\end{frame}
+
+% ---------- 6 ----------
+\begin{frame}{« Ethereum 2.0 » n'existe plus}
+  \centering
+  Une seule chaîne, améliorée \textbf{par étapes}
+  \vspace{0.6cm}
+
+  \begin{tikzpicture}[node distance=0.22cm, every node/.style={text width=1.75cm, minimum height=1.75cm, inner sep=3pt}]
+    \node[pleine] (a) {\textbf{Merge}\\[2pt]\scriptsize consensus};
+    \node[carte, right=of a] (b) {\textbf{Surge}\\[2pt]\scriptsize rollups, blobs};
+    \node[carte, right=of b] (c) {\textbf{Scourge}\\[2pt]\scriptsize MEV};
+    \node[carte, right=of c] (d) {\textbf{Verge}\\[2pt]\scriptsize nœuds légers};
+    \node[carte, right=of d] (e) {\textbf{Purge}\\[2pt]\scriptsize simplification};
+    \node[carte, right=of e] (f) {\textbf{Splurge}\\[2pt]\scriptsize finitions};
+  \end{tikzpicture}
+  \vspace{0.6cm}
+
+  {\small\color{gris}En bleu : l'étape livrée. Les autres avancent en parallèle.}
+  \note{Le terme « Eth2 » est abandonné en 2022. Le sharding de l'exécution est remplacé par les rollups et un sharding des données. Plasma est remplacé par les rollups.
+
+  Verge : les arbres de Verkle ont été mis de côté au profit d'un arbre binaire (EIP-7864, brouillon), car ils ne résistent pas au quantique.}
+\end{frame}
+
+% ---------- 7 ----------
+\begin{frame}{Les rollups : exécuter ailleurs, régler sur L1}
+  \centering
+  \begin{tikzpicture}[node distance=1.1cm, every node/.style={text width=3.2cm, minimum height=1.15cm}]
+    \node[carte] (a) {Transactions};
+    \node[pleine, right=of a] (b) {\textbf{L2} exécute};
+    \node[carte, right=of b] (c) {\textbf{L1} garantit};
+    \draw[fl] (a) -- (b); \draw[fl] (b) -- (c);
+  \end{tikzpicture}
+  \vspace{0.6cm}
+
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & \textbf{\color{bleu}Optimistes} & \textbf{\color{bleu}ZK} \\
+    \midrule
+    Principe & valide sauf contestation & valide si prouvé \\
+    Retrait & environ 7 jours & plus rapide \\
+    Exemples & Arbitrum, Base & zkSync, Starknet \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.45cm}
+
+  \orange{Limite :} des séquenceurs encore souvent centralisés
+  \note{Le rollup publie sur L1 ses données compressées et un engagement sur le nouvel état.
+
+  Optimistes : preuves de fraude et fenêtre de contestation. Autre exemple : OP Mainnet. ZK : preuves de validité, plus coûteuses à calculer. Autres exemples : Scroll, Linea.
+
+  Autres points faibles : la gouvernance et les ponts.}
+\end{frame}
+
+% ---------- 8 ----------
+\begin{frame}{2024--2026 : toujours plus de place pour les L2}
+  \begin{columns}[c]
+    \begin{column}{0.55\linewidth}
+      \centering
+      \begin{tikzpicture}[x=1cm,y=0.2cm]
+        \draw[gris] (0,0) -- (7.2,0);
+        \foreach \x/\v/\n in {0.3/3/{Dencun\\mars 2024},2.0/6/{Pectra\\mai 2025},3.7/10/{Fusaka\\déc. 2025},5.4/14/{Ajustement\\janv. 2026}}{
+          \fill[bleu] (\x,0) rectangle (\x+1.3,\v);
+          \node[above, font=\bfseries] at (\x+0.65,\v) {\v};
+          \node[below, align=center, font=\scriptsize] at (\x+0.65,0) {\n};}
+      \end{tikzpicture}
+
+      {\small\color{gris}Nombre de blobs visé par bloc}
+    \end{column}
+    \begin{column}{0.41\linewidth}
+      \textbf{\color{bleu}Dencun} : les blobs, données temporaires et bon marché
+
+      \vspace{0.35cm}
+      \textbf{\color{bleu}Pectra} : des comptes programmables
+
+      \vspace{0.35cm}
+      \textbf{\color{bleu}Fusaka} : PeerDAS, vérifier par échantillons
+    \end{column}
+  \end{columns}
+  \note{EIP : proposition numérotée de modification du protocole.
+
+  Avril 2023, Shanghai/Capella : retraits du staking. Dencun : EIP-4844. Pectra : EIP-7702 (délégation d'un EOA à du code), EIP-7251 (solde de validateur jusqu'à 2 048 ETH), EIP-7691 (plus de blobs). Fusaka : EIP-7594.
+
+  Après Fusaka, la cible passe à 10 blobs le 9 décembre 2025, puis à 14 le 7 janvier 2026.}
+\end{frame}
+
+% ---------- 9 ----------
+\begin{frame}{Sécurité : les vrais points durs}
+  \centering
+  \begin{tikzpicture}[every node/.style={text width=5.9cm, minimum height=1.95cm}]
+    \node[carte] at (0,0) {\textbf{\color{bleu}Clients}\\[3pt]\small un bug majoritaire touche tout le réseau};
+    \node[carte] at (6.8,0) {\textbf{\color{bleu}MEV}\\[3pt]\small l'ordre des transactions a une valeur};
+    \node[carte] at (0,-2.2) {\textbf{\color{bleu}Staking}\\[3pt]\small l'enjeu se concentre chez quelques acteurs};
+    \node[carte] at (6.8,-2.2) {\textbf{\color{accent}Ponts}\\[3pt]\small plus d'un milliard de dollars volés en 2022};
+  \end{tikzpicture}
+  \note{Clients : Geth, Nethermind, Besu, Erigon, Reth. MEV : la séparation proposer/builder (PBS) limite l'avantage des gros acteurs, mais crée un risque de censure.
+
+  Staking : Lido, Rocket Pool ; la DVT répartit un validateur entre plusieurs opérateurs.
+
+  Ponts en 2022 : Ronin environ 600 M\$, Wormhole environ 325 M\$, Nomad environ 190 M\$. Le consensus d'Ethereum n'a pas été touché.}
+\end{frame}
+
+% ---------- 10 ----------
+\begin{frame}[fragile]{Un smart contract en pratique}
+  \begin{columns}[c]
+    \begin{column}{0.5\linewidth}
+\begin{lstlisting}
+pragma solidity ^0.8.24;
+
+contract Counter {
+  uint256 public value;
+
+  function inc() external {
+    value += 1;
+  }
+}
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.44\linewidth}
+      \textbf{\color{bleu}Réutiliser}\\ OpenZeppelin
+
+      \vspace{0.35cm}
+      \textbf{\color{bleu}Tester}\\ Hardhat ou Foundry, fuzzing
+
+      \vspace{0.35cm}
+      \textbf{\color{bleu}Faire auditer}\\ avant chaque mise en production
+    \end{column}
+  \end{columns}
+  \vspace{0.35cm}
+  \cle{Jamais de clé privée en clair.}
+  \note{Déploiement : forge create src/Counter.sol:Counter -{}-rpc-url \$RPC -{}-account dev -{}-broadcast
+
+  Patrons de sécurité : checks-effects-interactions, reentrancy guard, access control, pausable, timelock. Proxies (UUPS, Transparent) : on peut corriger, mais celui qui contrôle la mise à jour contrôle le contrat.
+
+  Clés : keystore, KMS ou portefeuille matériel.}
+\end{frame}
+
+% ---------- 11 ----------
+\begin{frame}{Étude de cas : les travaux de Maxence Lambard}
+  \centering
+  Du contrat juridique au code \quad{\small\color{gris}LITIS, Université Le Havre Normandie}
+  \vspace{0.65cm}
+
+  \begin{tikzpicture}[node distance=0.75cm, every node/.style={text width=2.5cm, minimum height=1.4cm, inner sep=4pt}]
+    \node[carte] (a) {Clauses\\du contrat};
+    \node[carte, right=of a] (b) {Machines\\à états};
+    \node[carte, right=of b] (c) {Génération\\du code};
+    \node[pleine, right=of c] (d) {Smart\\contract};
+    \draw[fl,dashed] (a) -- (b); \draw[fl] (b) -- (c); \draw[fl] (c) -- (d);
+  \end{tikzpicture}
+  \vspace{0.6cm}
+
+  \cle{\orange{Limite :} la première étape reste manuelle. C'est un travail de recherche.}
+  \note{Travaux avec Cyrille Bertelle et Claude Duvallet, dans le laboratoire commun SmartLogiLab (LITIS et SOGET).
+
+  Machines à états finis sur plusieurs niveaux : un automate global et des sous-automates par clause. Packages réutilisables. Le code généré est analysé avec SmartBugs.
+
+  Complémentaire de Hardhat et d'OpenZeppelin. Maturité et responsabilité juridique restent à établir.}
+\end{frame}
+
+% ---------- 12 ----------
+\begin{frame}{Usages : la finance d'abord}
+  \centering
+  \begin{tikzpicture}[node distance=0.5cm, every node/.style={text width=3.7cm, minimum height=2.8cm}]
+    \node[pleine] (a) {\textbf{En production}\\[6pt]\small DeFi\\Stablecoins\\NFT};
+    \node[carte, right=of a] (b) {\textbf{\color{bleu}En croissance}\\[6pt]\small Actifs tokenisés\\Identité};
+    \node[carte, right=of b] (c) {\textbf{\color{gris}Pilotes, recherche}\\[6pt]\small Logistique\\Santé\\IoT et énergie};
+  \end{tikzpicture}
+  \vspace{0.55cm}
+
+  \cle{Sans besoin de désintermédiation, de traçabilité ou de composabilité,\\une base de données suffit.}
+  \note{DeFi : Uniswap pour l'échange, Aave pour le prêt. Actifs réels tokenisés (RWA) : fonds et obligations. Identité : ENS, EAS, SBT, preuves ZK.
+
+  Logistique : séquestre, provenance. Jeux, NFT et DAO : en production, mais avec une maturité variable.}
+\end{frame}
+
+% ---------- 13 ----------
+\begin{frame}{Perspectives}
+  \centering
+  \begin{tikzpicture}[every node/.style={text width=5.9cm, minimum height=1.95cm}]
+    \node[carte] at (0,0) {\textbf{\color{bleu}Glamsterdam}\\[3pt]\small la prochaine mise à niveau};
+    \node[carte] at (6.8,0) {\textbf{\color{bleu}Abstraction de compte}\\[3pt]\small des portefeuilles plus simples};
+    \node[carte] at (0,-2.2) {\textbf{\color{bleu}zkEVM}\\[3pt]\small prouver l'exécution au lieu de la refaire};
+    \node[carte] at (6.8,-2.2) {\textbf{\color{accent}Restaking}\\[3pt]\small plus de rendement, risques en cascade};
+  \end{tikzpicture}
+  \note{Glamsterdam : PBS inscrit dans le protocole (EIP-7732) et listes d'accès au niveau du bloc (EIP-7928). Date d'activation non fixée dans nos dernières sources : à revérifier le jour même.
+
+  Abstraction de compte : ERC-4337 et EIP-7702. Restaking : EigenLayer.
+
+  Autres pistes : danksharding complet, intents, confidentialité avec Aztec, RWA et stablecoins.}
+\end{frame}
+
+% ---------- 14 ----------
+\begin{frame}{Opportunités et risques}
+  \begin{columns}[t]
+    \begin{column}{0.46\linewidth}
+      {\large\textbf{\color{bleu}Opportunités}}
+      \vspace{0.2cm}
+      \begin{itemize}\setlength\itemsep{0.28cm}
+        \item Des coûts réduits grâce aux L2
+        \item Tokenisation, paiements, identité
+        \item Audit, outillage, formation
+        \item Staking et ETF sur l'ether
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\linewidth}
+      {\large\textbf{\color{accent}Risques}}
+      \vspace{0.2cm}
+      \begin{itemize}\setlength\itemsep{0.28cm}
+        \item Bugs, ponts, centralisation
+        \item Réglementation (MiCA, SEC)
+        \item Volatilité
+        \item Perte de clés, hameçonnage
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.55cm}
+  \cle{Vérifier, auditer, diversifier, rester en veille.}
+  \note{MiCA : la période transitoire est terminée depuis le 1er juillet 2026 au plus tard ; un prestataire doit être agréé pour servir des clients dans l'Union.
+
+  ETF ether au comptant : négociés aux États-Unis depuis juillet 2024.
+
+  Préciser que ce n'est pas un conseil en investissement.}
+\end{frame}
+
+% ---------- 15 ----------
+\begin{frame}{La menace quantique : s'y préparer maintenant}
+  \vspace{0.3cm}
+  \chiffre{1\,200}{qubits logiques estimés pour casser une clé (Google, 2026)}\hfill
+  \chiffre{2030}{ECDSA dépréciée\\par le NIST}\hfill
+  \chiffre{2035}{ECDSA interdite\\par le NIST}
+  \vspace{0.8cm}
+
+  \cle{\textbf{Aucun danger immédiat}, mais une migration prend des années.}
+  \note{L'algorithme de Shor casse les courbes elliptiques. Les fonctions de hachage résistent beaucoup mieux.
+
+  1 200 qubits logiques représentent moins de 500 000 qubits physiques, selon les hypothèses de Google. C'est une estimation théorique.
+
+  NIST IR 8547, version finale d'octobre 2026 : dépréciation après 2030, interdiction après 2035, dans le cadre des normes du NIST.
+
+  Harvest now, decrypt later : les clés publiques déjà visibles sur la chaîne le restent.}
+\end{frame}
+
+% ---------- 16 ----------
+\begin{frame}{Quatre briques à remplacer}
+  \centering
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Brique} & \textbf{Aujourd'hui} & \textbf{Demain} \\
+    \midrule
+    \textbf{\color{bleu}Comptes} & ECDSA & signatures post-quantiques \\
+    \textbf{\color{bleu}Consensus} & BLS & leanXMSS et leanVM \\
+    \textbf{\color{bleu}Blobs} & KZG & STARK ou réseaux euclidiens \\
+    \textbf{\color{bleu}L2 / ZK} & SNARK & STARK \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.5cm}
+
+  \cle{Priorité aux comptes actifs : leur clé publique est déjà visible.}
+  \note{Comptes : signer les transactions ; migration prévue avec l'EIP-8141. Consensus : agréger les votes des validateurs. Blobs : disponibilité des données. L2 : preuves de validité.
+
+  Un compte qui n'a jamais émis de transaction ne montre que son adresse, c'est-à-dire un hachage.}
+\end{frame}
+
+% ---------- 17 ----------
+\begin{frame}{Lean Ethereum : la réponse}
+  \centering
+  \vspace{0.2cm}
+  \begin{tikzpicture}
+    \draw[fl, line width=1.2pt] (-1.6,0) -- (11.6,0);
+    \foreach \x/\d/\t in {0.4/2026/Équipe dédiée\\à la Fondation,4.9/2027/Premières transactions\\résistantes (cible),9.4/2029/Infrastructure de base\\achevée (cible)}{
+      \fill[bleu] (\x,0) circle (3.5pt);
+      \node[above=6pt, font=\Large\bfseries\color{bleu}] at (\x,0) {\d};
+      \node[below=6pt, align=center, font=\small] at (\x,0) {\t};}
+  \end{tikzpicture}
+  \vspace{0.6cm}
+
+  \cle{\textbf{Pour l'utilisateur :} rien à faire aujourd'hui.}
+  \note{Équipe créée en janvier 2026, dirigée par Thomas Coratger.
+
+  leanXMSS : signatures fondées sur le hachage, environ 3 000 octets contre 96 pour BLS. leanVM les agrège, compression d'environ 250 fois.
+
+  Les dates sont des objectifs, pas des engagements. Normes NIST : ML-KEM, ML-DSA, SLH-DSA (FIPS 203, 204, 205).
+
+  Question ouverte : que faire des comptes inactifs ?}
+\end{frame}
+
+% ---------- 18 ----------
+\begin{frame}{Conclusion}
+  \begin{enumerate}\setlength\itemsep{0.36cm}
+    \item Ethereum a changé de \textbf{consensus} et de \textbf{stratégie d'échelle}.
+    \item La sécurité des contrats reste un enjeu \textbf{humain}.
+    \item Les opportunités sont réelles, \textbf{si les risques sont traités}.
+    \item La \textbf{résistance quantique} se prépare déjà.
+  \end{enumerate}
+  \vspace{0.5cm}
+  \cle{Ethereum devient la \textbf{couche de règlement}\\d'un écosystème de plusieurs chaînes.}
+  \note{Ouverture : abstraction de compte et de chaîne, confidentialité, résistance quantique.
+
+  Remercier, puis passer aux questions.}
+\end{frame}
+
+% ---------- 19 ----------
+\begin{frame}{Références principales}
+  \small
+  \begin{itemize}\setlength\itemsep{0.2cm}
+    \item Ethereum Foundation, documentation et feuille de route, \url{https://ethereum.org}
+    \item EIP-4844, 7251, 7594, 7702, 7864, 8141, \url{https://eips.ethereum.org}
+    \item M. Lambard, C. Bertelle, C. Duvallet, \emph{From Contracts to Code}, arXiv\string:2507.16276, 2025
+    \item Google Quantum AI, estimation des ressources quantiques, mars 2026
+    \item NIST, IR 8547 (2026) et FIPS 203, 204, 205 (2024)
+    \item Règlement (UE) 2023/1114 (MiCA)
+    \item C. Duvallet, \emph{La Blockchain}, support de cours, M2 IWOCS
+  \end{itemize}
+  \vspace{0.25cm}
+  {\color{gris}Bibliographie complète dans le rapport.}
+  \note{Ne pas lire cette slide. La garder affichée pendant les questions.}
+\end{frame}
+
+\end{document}

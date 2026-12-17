@@ -1,0 +1,260 @@
+% =====================================================================
+%  PARTIE 3 — Sécurité du réseau et pratique des smart contracts
+% =====================================================================
+\chapter{Sécurité du réseau et pratique des smart contracts}
+\label{ch:securite}
+
+La sécurité d'Ethereum se joue à deux niveaux : celui du réseau et de son
+infrastructure (section~\ref{sec:points-durs}), et celui des contrats que chacun y
+déploie (section~\ref{sec:pratique}). La section~\ref{sec:lambard} présente une
+démarche de recherche qui vise à produire ces contrats à partir d'un accord
+juridique.
+
+% ---------------------------------------------------------------------
+\section{Les points durs de la décentralisation}
+\label{sec:points-durs}
+
+\subsection{La diversité des clients}
+
+Un nœud Ethereum fait tourner un logiciel, le \emph{client}. Plusieurs équipes
+indépendantes en développent : Geth, Nethermind, Besu, Erigon ou Reth pour la couche
+d'exécution. Cette diversité est une protection. Si un client utilisé par une minorité
+contient un bug, le reste du réseau continue. Si le client fautif est majoritaire, la
+finalité peut être interrompue ; au-delà de deux tiers, le réseau risquerait de
+finaliser une chaîne erronée~\cite{ethereum-clients}.
+
+\subsection{MEV et séparation des rôles}
+
+La \textbf{MEV} (\emph{Maximal Extractable Value}) est la valeur qu'un acteur peut
+tirer du choix et de l'ordre des transactions d'un bloc~\cite{daian2020flash}. Dans
+l'attaque « en sandwich », un robot repère un échange en attente, achète juste avant
+lui, puis revend juste après, aux dépens de l'utilisateur.
+
+Extraire cette valeur demande des moyens que les petits validateurs n'ont pas. La
+\textbf{PBS} (\emph{Proposer-Builder Separation}) sépare donc deux rôles : des
+\emph{builders} spécialisés construisent les blocs, les validateurs choisissent l'offre
+la mieux rémunérée. Cette séparation repose encore largement sur des intermédiaires
+extérieurs au protocole, les \emph{relays}. Quelques builders concentrent la
+production, ce qui crée un risque de censure.
+
+\subsection{La concentration du staking}
+
+Le \emph{liquid staking}, proposé par Lido ou Rocket Pool, permet de participer avec
+moins de 32~ETH et de recevoir un jeton échangeable. Sa commodité favorise la
+concentration des enjeux chez quelques opérateurs. La \textbf{DVT} (\emph{Distributed
+Validator Technology}) répartit la clé d'un validateur entre plusieurs machines ou
+opérateurs, de sorte que la défaillance de l'un d'eux ne suffise pas à l'arrêter.
+
+\subsection{Alléger les nœuds : des arbres de Verkle aux arbres binaires}
+
+Si vérifier la chaîne exige un matériel coûteux, la décentralisation recule. Le
+chantier \emph{Verge} veut permettre à un nœud de valider un bloc grâce à une courte
+preuve, sans stocker tout l'état. La solution prévue de longue date était les
+\textbf{arbres de Verkle}. Fin 2026, cette proposition est mise de côté au profit d'un
+\textbf{arbre binaire} unifié (EIP-7864), fondé uniquement sur des fonctions de
+hachage, car les arbres de Verkle reposent sur des courbes elliptiques vulnérables
+aux ordinateurs quantiques. L'EIP-7864 reste à l'état de brouillon et n'est rattachée
+à aucune mise à niveau~\cite{ethereum-verkle,eip7864}.
+
+\subsection{Les ponts}
+
+Un \textbf{pont} (\emph{bridge}) transfère des actifs entre deux chaînes, en général en
+les verrouillant d'un côté et en émettant leur équivalent de l'autre. Il concentre
+donc des sommes importantes derrière un seul mécanisme de vérification, ce qui en fait
+une cible privilégiée (tableau~\ref{tab:ponts}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l l l X}
+\toprule
+Pont & Date & Montant & Cause \\
+\midrule
+Wormhole & février 2022 & $\approx$ 325 M\$ & Vérification de signatures contournée, 120\,000 wETH créés sans contrepartie \\
+Ronin & mars 2022 & $\approx$ 600 M\$ & Vol de clés privées : 5 signatures sur 9 suffisaient \\
+Nomad & août 2022 & $\approx$ 190 M\$ & Erreur d'initialisation lors d'une mise à jour, rendant tout message valide \\
+\bottomrule
+\end{tabularx}
+\caption{Trois attaques majeures de ponts en 2022 (d'après~\cite{theblock2022hacks,coinbase-nomad}).}
+\label{tab:ponts}
+\end{table}
+
+Aucune de ces attaques n'a touché le consensus d'Ethereum. Les causes sont un contrôle
+défaillant, une mauvaise gestion des clés et une procédure de mise à jour mal
+maîtrisée. Les L2 présentent un risque voisin lorsque leurs mises à jour dépendent
+d'un \textbf{multisig}, c'est-à-dire d'un compte exigeant plusieurs signatures.
+
+% ---------------------------------------------------------------------
+\section{Développer un smart contract en pratique}
+\label{sec:pratique}
+
+\subsection{Outillage}
+
+Deux environnements dominent : \textbf{Hardhat}, dans l'écosystème
+JavaScript/TypeScript, et \textbf{Foundry}, écrit en Rust, dont les tests sont rédigés
+en Solidity~\cite{foundry}. La bibliothèque \textbf{OpenZeppelin} fournit des
+implémentations éprouvées des standards et des contrôles
+d'accès~\cite{openzeppelin} : mieux vaut les réutiliser que les réécrire.
+
+Le listing~\ref{lst:counter} montre un contrat minimal. La variable \code{value} est
+conservée sur la chaîne, et chaque appel à \code{inc()} est une transaction payante.
+
+\begin{lstlisting}[language=Solidity, caption={Un contrat minimal : un compteur.}, label={lst:counter}]
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+contract Counter {
+    uint256 public value;
+
+    function inc() external {
+        value += 1;
+    }
+}
+\end{lstlisting}
+
+Avec Foundry, il se déploie en une commande. La variable \code{\$RPC} désigne l'adresse
+du nœud utilisé, \code{dev} un compte enregistré dans un fichier chiffré
+(\emph{keystore}), et \code{-{}-broadcast} demande l'envoi effectif de la
+transaction :
+
+\begin{lstlisting}[language=bash, numbers=none, caption={Déploiement du contrat avec Foundry.}, label={lst:deploy}]
+forge create src/Counter.sol:Counter --rpc-url $RPC --account dev --broadcast
+\end{lstlisting}
+
+Une clé privée ne doit jamais apparaître en clair dans une commande, un fichier de
+configuration ou un dépôt Git. Selon l'enjeu, on utilise un keystore, un service de
+gestion de clés (KMS) ou un portefeuille matériel.
+
+\subsection{Patrons de sécurité}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l X X}
+\toprule
+Patron & Principe & Risque traité \\
+\midrule
+Checks-effects-interactions & Appeler l'extérieur en dernier & Réentrance \\
+Reentrancy guard & Verrou pendant l'exécution & Réentrance, y compris entre fonctions \\
+Access control & Réserver des fonctions à certains rôles & Appel non autorisé \\
+Pausable & Suspendre le contrat en urgence & Propagation d'une attaque \\
+Timelock & Délai avant une opération sensible & Décision malveillante ou hâtive \\
+Proxy (UUPS, Transparent) & Séparer l'adresse et les données du code & Impossibilité de corriger un bug \\
+\bottomrule
+\end{tabularx}
+\caption{Principaux patrons de sécurité des smart contracts.}
+\label{tab:patrons}
+\end{table}
+
+Le \textbf{proxy} mérite une attention particulière. Les utilisateurs appellent un
+contrat fixe, qui délègue l'exécution à un second contrat remplaçable. On retrouve ainsi
+la possibilité de corriger, mais on renonce en partie à l'immuabilité : la personne
+qui contrôle la mise à jour contrôle le contrat. D'où l'intérêt de la combiner avec un
+multisig et un timelock.
+
+\subsection{Du test à l'audit}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.4cm, every node/.append style={text width=2.35cm, font=\footnotesize, minimum height=1.4cm}]
+  \node[bloc] (a) {\textbf{Tests unitaires}\\cas prévus};
+  \node[bloc, right=of a] (b) {\textbf{Fuzzing}\\entrées aléatoires};
+  \node[bloc, right=of b] (c) {\textbf{Analyse statique}\\failles connues};
+  \node[blocv, right=of c] (d) {\textbf{Audit externe}\\revue humaine};
+  \node[bloco, right=of d] (e) {\textbf{Déploiement}\\puis surveillance};
+  \foreach \i/\j in {a/b,b/c,c/d,d/e} \draw[fleche] (\i) -- (\j);
+\end{tikzpicture}
+\caption{Chaîne de vérification d'un smart contract avant sa mise en production.}
+\label{fig:verification}
+\end{figure}
+
+Pour les contrats les plus critiques, la \textbf{vérification formelle} démontre
+mathématiquement qu'une propriété est toujours respectée, par exemple que la somme des
+soldes égale le total émis. Aucune de ces étapes ne garantit l'absence de faille : un
+audit porte sur une version précise du code et un périmètre donné.
+
+% ---------------------------------------------------------------------
+\section{Étude de cas : du contrat juridique au smart contract}
+\label{sec:lambard}
+
+\subsection{Contexte}
+
+Maxence Lambard, Cyrille Bertelle et Claude Duvallet travaillent au LITIS, laboratoire
+d'informatique présent à l'Université Le Havre Normandie. Leurs recherches s'inscrivent
+dans \textbf{SmartLogiLab}, laboratoire commun entre le LITIS et l'entreprise
+SOGET~\cite{lambard2025}, et portent notamment sur la fluidité des transactions
+logistiques~\cite{lambard2023}.
+
+Le constat de départ est simple : les personnes qui rédigent les accords (juristes,
+logisticiens) ne savent généralement pas programmer en Solidity, et les développeurs ne
+sont pas juristes. Le passage de l'un à l'autre est une source d'erreurs.
+
+\subsection{Démarche}
+
+Les auteurs proposent de représenter l'accord par des \textbf{machines à états finis}
+(\emph{Finite State Machines}, FSM) à plusieurs niveaux~\cite{lambard2025}. Un automate
+global décrit le déroulement du contrat, des sous-automates détaillent chaque clause,
+et une transition peut dépendre de l'achèvement d'une autre clause.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.75cm, every node/.append style={text width=2.65cm, minimum height=1.5cm}]
+  \node[blocv] (a) {Contrat réel\\\footnotesize clauses en langage naturel};
+  \node[bloc, right=of a] (b) {Machines à états\\\footnotesize états, transitions, conditions};
+  \node[bloc, right=of b] (c) {Génération\\\footnotesize vérification, code Solidity, analyse};
+  \node[bloco, right=of c] (d) {Smart contract\\\footnotesize réseau de test, puis réseau principal};
+  \draw[fleche, dashed] (a) -- (b);
+  \draw[fleche] (b) -- (c);
+  \draw[fleche] (c) -- (d);
+  \node[below=0.15cm of a, xshift=1.7cm, font=\scriptsize\itshape, text=gris, minimum height=0pt] {étape manuelle};
+  \node[below=0.15cm of c, xshift=-1.7cm, font=\scriptsize\itshape, text=gris, minimum height=0pt] {étape automatisée};
+\end{tikzpicture}
+\caption{Démarche de génération d'un smart contract à partir d'un contrat (d'après~\cite{lambard2025}).}
+\label{fig:lambard}
+\end{figure}
+
+Le moteur vérifie la spécification, génère le code Solidity, le met en forme, puis le
+soumet à SmartBugs, un cadre qui regroupe une vingtaine d'outils d'analyse. Des
+\emph{packages} décrits en JSON fournissent des fonctions et des structures déjà
+auditées, réutilisables d'un contrat à l'autre.
+
+Pour illustrer l'idée, la figure~\ref{fig:fsm-exemple} propose un exemple que nous avons
+construit ; il n'est pas tiré de l'article. Il s'agit d'un paiement sous séquestre pour
+une livraison portuaire.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.5cm]
+  \node[bloc, minimum width=2cm] (a) {Accord signé};
+  \node[bloc, minimum width=2cm, right=1.9cm of a] (b) {Fonds bloqués};
+  \node[bloc, minimum width=2cm, right=1.9cm of b] (c) {Livré};
+  \node[blocv, minimum width=2cm, right=1.9cm of c] (d) {Payé};
+  \node[bloco, minimum width=2cm, below=1cm of b] (e) {Remboursé};
+  \draw[fleche] (a) -- node[above,font=\scriptsize]{dépôt} (b);
+  \draw[fleche] (b) -- node[above,font=\scriptsize]{réception} (c);
+  \draw[fleche] (c) -- node[above,font=\scriptsize]{conformité} (d);
+  \draw[fleche] (b) -- node[right,font=\scriptsize]{délai dépassé} (e);
+\end{tikzpicture}
+\caption{Exemple illustratif : automate d'un paiement sous séquestre.}
+\label{fig:fsm-exemple}
+\end{figure}
+
+\subsection{Limites et positionnement}
+
+Il s'agit d'un travail de recherche et non d'un standard industriel. La transposition
+des clauses en automate reste \textbf{manuelle}, ce que les auteurs reconnaissent ; leur
+évaluation porte sur un contrat de test, sans application réelle à ce stade. Ils
+envisagent un outil de programmation visuelle et des cas concrets, notamment dans la
+chaîne d'approvisionnement. La valeur juridique du code généré et la responsabilité en
+cas d'erreur restent à établir.
+
+Cette approche complète les outils existants. Hardhat, Foundry et OpenZeppelin
+aident un développeur à écrire et à déployer un contrat. Les travaux de
+Maxence Lambard interviennent en amont, de la modélisation de l'accord à la génération du
+code.
+
+\begin{aretenir}
+Les incidents majeurs viennent rarement du consensus : ils touchent les contrats, les
+ponts et la gestion des clés. La sécurité dépend donc autant de l'organisation (tests,
+audits, procédures de mise à jour) que de la cryptographie.
+\end{aretenir}
